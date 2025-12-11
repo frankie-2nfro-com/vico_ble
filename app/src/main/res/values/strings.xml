@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Vico BLE Scanner</string>
+    <string name="scan_classic_bt">Scan Classic BT</string>
+    <string name="scan_ble">Scan BLE</string>
+    <string name="stop_scan">Stop Scan</string>
+    <string name="device_name">Device Name</string>
+    <string name="mac_address">MAC Address</string>
+    <string name="rssi">RSSI</string>
+    <string name="device_type">Type</string>
+    <string name="classic_bt">Classic BT</string>
+    <string name="ble">BLE</string>
+    <string name="ibeacon">iBeacon</string>
+    <string name="uuid">UUID</string>
+    <string name="major">Major</string>
+    <string name="minor">Minor</string>
+    <string name="tx_power">TX Power</string>
+    <string name="unknown_device">Unknown Device</string>
+    <string name="no_devices">No devices found</string>
+    <string name="scanning">Scanning...</string>
+    <string name="permission_required">Bluetooth and Location permissions are required</string>
+    <string name="grant_permissions">Grant Permissions</string>
+    <string name="location_services_off">Please enable Location Services</string>
+</resources>
+
