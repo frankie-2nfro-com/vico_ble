@@ -96,7 +96,11 @@ public class BluetoothScanManager {
         }
 
         if (bluetoothAdapter.isDiscovering()) {
-            bluetoothAdapter.cancelDiscovery();
+            try {
+                bluetoothAdapter.cancelDiscovery();
+            } catch (SecurityException e) {
+                // Permission denied
+            }
         }
 
         // Register receiver for Classic BT discovery
@@ -125,9 +129,14 @@ public class BluetoothScanManager {
         notifyScanStarted();
 
         // Start discovery
-        boolean started = bluetoothAdapter.startDiscovery();
-        if (!started) {
-            notifyError("Failed to start Classic BT scan");
+        try {
+            boolean started = bluetoothAdapter.startDiscovery();
+            if (!started) {
+                notifyError("Failed to start Classic BT scan");
+                stopClassicBtScan();
+            }
+        } catch (SecurityException e) {
+            notifyError("Permission denied: " + e.getMessage());
             stopClassicBtScan();
         }
     }
@@ -141,7 +150,11 @@ public class BluetoothScanManager {
         }
 
         if (bluetoothAdapter != null && bluetoothAdapter.isDiscovering()) {
-            bluetoothAdapter.cancelDiscovery();
+            try {
+                bluetoothAdapter.cancelDiscovery();
+            } catch (SecurityException e) {
+                // Permission denied
+            }
         }
 
         if (classicBtReceiver != null) {
@@ -179,9 +192,14 @@ public class BluetoothScanManager {
         }
 
         if (bleScanner == null) {
-            bleScanner = bluetoothAdapter.getBluetoothLeScanner();
-            if (bleScanner == null) {
-                notifyError("BLE Scanner not available");
+            try {
+                bleScanner = bluetoothAdapter.getBluetoothLeScanner();
+                if (bleScanner == null) {
+                    notifyError("BLE Scanner not available");
+                    return;
+                }
+            } catch (SecurityException e) {
+                notifyError("Permission denied: " + e.getMessage());
                 return;
             }
         }

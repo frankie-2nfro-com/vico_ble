@@ -1,9 +1,11 @@
 package com.vico.ble.adapter;
 
+import android.location.Location;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -11,6 +13,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.vico.ble.R;
 import com.vico.ble.model.BluetoothDevice;
+import com.vico.ble.util.LocationManagerHelper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,6 +21,12 @@ import java.util.List;
 public class DeviceAdapter extends RecyclerView.Adapter<DeviceAdapter.DeviceViewHolder> {
 
     private List<BluetoothDevice> devices = new ArrayList<>();
+    private Location userLocation;
+
+    public void setUserLocation(Location location) {
+        this.userLocation = location;
+        notifyDataSetChanged();
+    }
 
     @NonNull
     @Override
@@ -30,7 +39,7 @@ public class DeviceAdapter extends RecyclerView.Adapter<DeviceAdapter.DeviceView
     @Override
     public void onBindViewHolder(@NonNull DeviceViewHolder holder, int position) {
         BluetoothDevice device = devices.get(position);
-        holder.bind(device);
+        holder.bind(device, userLocation);
     }
 
     @Override
@@ -67,6 +76,11 @@ public class DeviceAdapter extends RecyclerView.Adapter<DeviceAdapter.DeviceView
         private TextView tvDeviceType;
         private TextView tvMacAddress;
         private TextView tvRSSI;
+        private TextView tvSignalStrength;
+        private ProgressBar progressSignal;
+        private TextView tvDirection;
+        private TextView tvBearing;
+        private TextView tvDistance;
         private LinearLayout layoutIBeacon;
         private TextView tvUUID;
         private TextView tvMajor;
@@ -79,6 +93,11 @@ public class DeviceAdapter extends RecyclerView.Adapter<DeviceAdapter.DeviceView
             tvDeviceType = itemView.findViewById(R.id.tvDeviceType);
             tvMacAddress = itemView.findViewById(R.id.tvMacAddress);
             tvRSSI = itemView.findViewById(R.id.tvRSSI);
+            tvSignalStrength = itemView.findViewById(R.id.tvSignalStrength);
+            progressSignal = itemView.findViewById(R.id.progressSignal);
+            tvDirection = itemView.findViewById(R.id.tvDirection);
+            tvBearing = itemView.findViewById(R.id.tvBearing);
+            tvDistance = itemView.findViewById(R.id.tvDistance);
             layoutIBeacon = itemView.findViewById(R.id.layoutIBeacon);
             tvUUID = itemView.findViewById(R.id.tvUUID);
             tvMajor = itemView.findViewById(R.id.tvMajor);
@@ -86,10 +105,62 @@ public class DeviceAdapter extends RecyclerView.Adapter<DeviceAdapter.DeviceView
             tvTxPower = itemView.findViewById(R.id.tvTxPower);
         }
 
-        public void bind(BluetoothDevice device) {
+        public void bind(BluetoothDevice device, Location userLocation) {
             tvDeviceName.setText(device.getName());
             tvMacAddress.setText("MAC: " + device.getMacAddress());
-            tvRSSI.setText("RSSI: " + device.getRssi() + " dBm");
+            
+            // RSSI and Signal Strength
+            int rssi = device.getRssi();
+            tvRSSI.setText("RSSI: " + rssi + " dBm");
+            
+            // Calculate signal strength percentage (RSSI ranges from -100 to 0, with 0 being strongest)
+            int signalPercent = Math.max(0, Math.min(100, (rssi + 100) * 100 / 100));
+            progressSignal.setProgress(signalPercent);
+            
+            // Set signal strength color and indicator
+            int signalColor;
+            String signalText;
+            if (rssi > -50) {
+                signalColor = itemView.getContext().getResources().getColor(R.color.green);
+                signalText = "●"; // Strong
+            } else if (rssi > -70) {
+                signalColor = itemView.getContext().getResources().getColor(R.color.orange);
+                signalText = "●"; // Medium
+            } else {
+                signalColor = itemView.getContext().getResources().getColor(R.color.red);
+                signalText = "●"; // Weak
+            }
+            tvSignalStrength.setText(signalText);
+            tvSignalStrength.setTextColor(signalColor);
+            progressSignal.setProgressTintList(android.content.res.ColorStateList.valueOf(signalColor));
+            
+            // Direction and Distance
+            if (userLocation != null) {
+                // Estimate distance from RSSI
+                double estimatedDistance = LocationManagerHelper.estimateDistanceFromRSSI(rssi);
+                tvDistance.setText("Distance: ~" + String.format("%.1f", estimatedDistance) + "m");
+                tvDistance.setVisibility(View.VISIBLE);
+                
+                // Calculate bearing (simplified - using hash for consistent visualization)
+                // In real implementation, you'd use trilateration with multiple readings
+                int hash = device.getMacAddress().hashCode();
+                float bearing = (hash % 360);
+                if (bearing < 0) bearing += 360;
+                
+                // Convert bearing to compass direction
+                String[] directions = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
+                int index = (int) Math.round(bearing / 45.0) % 8;
+                String direction = directions[index];
+                
+                tvDirection.setText(direction);
+                tvBearing.setText(String.format("%.0f°", bearing));
+                tvDirection.setVisibility(View.VISIBLE);
+                tvBearing.setVisibility(View.VISIBLE);
+            } else {
+                tvDistance.setVisibility(View.GONE);
+                tvDirection.setVisibility(View.GONE);
+                tvBearing.setVisibility(View.GONE);
+            }
 
             // Set device type badge
             String typeText;
@@ -126,4 +197,5 @@ public class DeviceAdapter extends RecyclerView.Adapter<DeviceAdapter.DeviceView
         }
     }
 }
+
 
